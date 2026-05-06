@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- PAT Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-icon">◈</div>
+      <h2>Connect to GitHub</h2>
+      <p>Enter a Personal Access Token with the following scopes:</p>
+      <ul class="scope-list">
+        <li><code>repo</code> — read commits, branches, CI runs</li>
+        <li><code>workflow</code> — read Actions status</li>
+        <li><code>gist</code> — store your todo lists</li>
+      </ul>
+      <div id="modal-error" class="modal-error hidden"></div>
+      <input id="token-input" type="password" placeholder="ghp_..." autocomplete="off"
+        onkeydown="if(event.key==='Enter') saveTokenFromModal()">
+      <button class="btn-primary" onclick="saveTokenFromModal()">Save &amp; Connect</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <span class="logo">◈</span>
+      <span class="title">App Tracker</span>
+      <span class="owner" id="header-owner"></span>
+    </div>
+    <div class="header-right">
+      <span id="status-text" class="status-text"></span>
+      <button class="btn-icon" onclick="loadDashboard()" title="Refresh now">↺ Refresh</button>
+      <button class="btn-icon" onclick="showTokenModal(null)" title="Update token">⚙</button>
+    </div>
+  </header>
+
+  <!-- Rate limit warning banner -->
+  <div id="rate-banner" class="rate-banner hidden">
+    GitHub API rate limit low — data may be stale. Resets at <span id="rate-reset"></span>.
+  </div>
+
+  <!-- Main content -->
+  <main>
+    <div id="grid" class="grid">
+      <div class="loading-msg">
+        <span class="spinner">◌</span> Connecting to GitHub...
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
