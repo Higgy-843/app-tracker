@@ -186,7 +186,11 @@ function renderCard({ repo, commit, ciRun, branches }) {
   <div class="todo-section">
     <div class="todo-header">
       <span>Todo</span>
-      <button class="btn-add" onclick="startAddTodo('${esc(repo.name)}')" title="Add todo">+</button>
+      <div class="todo-header-actions">
+        <button class="btn-import" id="import-btn-${esc(repo.name)}"
+          onclick="importTodosFromCode('${esc(repo.name)}')" title="Scan source code for TODO comments">⬇ code</button>
+        <button class="btn-add" onclick="startAddTodo('${esc(repo.name)}')" title="Add todo">+</button>
+      </div>
     </div>
     <div class="add-todo-form" id="add-form-${esc(repo.name)}" style="display:none">
       <select id="add-pri-${esc(repo.name)}">
@@ -412,7 +416,93 @@ function saveTokenFromModal() {
   loadDashboard();
 }
 
+// ── Import TODOs from source code ──────────────────────────────────────────
+
+async function importTodosFromCode(repoName) {
+  const btn = document.getElementById(`import-btn-${repoName}`);
+  if (btn) { btn.textContent = '…'; btn.disabled = true; }
+
+  try {
+    // GitHub code search with text-match snippets
+    const results = await apiFetch(
+      `/search/code?q=TODO+repo:${OWNER}/${encodeURIComponent(repoName)}&per_page=30`,
+      { headers: { 'Accept': 'application/vnd.github.v3.text-match+json' } }
+    );
+
+    const existing = new Set(
+      (todoData[repoName] || []).map(t => t.text.toLowerCase().trim())
+    );
+    const added = [];
+
+    for (const item of results?.items || []) {
+      for (const match of item.text_matches || []) {
+        for (const line of match.fragment.split('\n')) {
+          if (!line.toUpperCase().includes('TODO')) continue;
+          // Strip comment chars and extract the text after TODO:
+          const stripped = line.replace(/^\s*(?:\/\/|#|\/\*|\*+\/?\s*)/g, '').trim();
+          const m = stripped.match(/TODO\s*[:\-]?\s*(.+)/i);
+          const text = (m ? m[1] : stripped).trim().replace(/\*\/\s*$/, '').trim();
+          if (!text || text.length < 3) continue;
+          const key = text.toLowerCase();
+          if (existing.has(key)) continue;
+          existing.add(key);
+          added.push(text);
+        }
+      }
+    }
+
+    if (added.length === 0) {
+      if (btn) { btn.textContent = '✓ none new'; btn.disabled = false; }
+      setTimeout(() => { if (btn) btn.textContent = '⬇ code'; }, 2000);
+      return;
+    }
+
+    if (!todoData[repoName]) todoData[repoName] = [];
+    for (const text of added) {
+      todoData[repoName].push({
+        id:       crypto.randomUUID(),
+        text,
+        priority: 'normal',
+        done:     false,
+        source:   'code',
+      });
+    }
+
+    await saveTodos();
+    rerenderCard(repoName);
+
+    // Brief success flash on the re-rendered button
+    const newBtn = document.getElementById(`import-btn-${repoName}`);
+    if (newBtn) {
+      newBtn.textContent = `✓ +${added.length}`;
+      setTimeout(() => { newBtn.textContent = '⬇ code'; }, 2500);
+    }
+  } catch (e) {
+    if (btn) { btn.textContent = '⬇ code'; btn.disabled = false; }
+  }
+}
+
+// ── Tile size ──────────────────────────────────────────────────────────────
+
+const TILE_SIZES = { s: '260px', m: '380px', l: '520px' };
+
+function setTileSize(size) {
+  localStorage.setItem('tile_size', size);
+  const grid = document.getElementById('grid');
+  if (grid) grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${TILE_SIZES[size]}, 1fr))`;
+  document.querySelectorAll('.size-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.size === size)
+  );
+}
+
+function initTileSize() {
+  const saved = localStorage.getItem('tile_size') || 'm';
+  setTileSize(saved);
+}
+
 // ── Bootstrap ──────────────────────────────────────────────────────────────
+
+initTileSize();
 
 if (!getToken()) {
   showTokenModal();

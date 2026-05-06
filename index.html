@@ -35,6 +35,11 @@
     </div>
     <div class="header-right">
       <span id="status-text" class="status-text"></span>
+      <div class="size-controls" title="Tile size">
+        <button class="size-btn" data-size="s" onclick="setTileSize('s')">S</button>
+        <button class="size-btn" data-size="m" onclick="setTileSize('m')">M</button>
+        <button class="size-btn" data-size="l" onclick="setTileSize('l')">L</button>
+      </div>
       <button class="btn-icon" onclick="loadDashboard()" title="Refresh now">↺ Refresh</button>
       <button class="btn-icon" onclick="showTokenModal(null)" title="Update token">⚙</button>
     </div>
