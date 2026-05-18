@@ -119,7 +119,7 @@ async function loadDashboard() {
     document.getElementById('header-owner').textContent = `— ${OWNER}`;
 
     const [repos, todos] = await Promise.all([
-      apiFetch(`/users/${OWNER}/repos?sort=pushed&per_page=100`),
+      apiFetch(`/user/repos?sort=pushed&per_page=100&affiliation=owner`),
       loadTodos(),
     ]);
 
